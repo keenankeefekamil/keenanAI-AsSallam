@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KeenanAI</title>
+    <!-- Memuat Tailwind CSS untuk styling yang cepat dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Mengatur font Inter sebagai default -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* --- CSS KUSTOM UNTUK RGB EDGE LIGHTING --- */
+        .animated-rgb-border {
+            position: relative;
+            /* Definisi gradient multi-warna */
+            background: linear-gradient(45deg, #FF0000, #FF7F00, #FFFF00, #00FF00, #0000FF, #4B0082, #9400D3);
+            background-size: 400% 400%; /* Ukuran besar untuk memungkinkan pergeseran */
+            animation: edge-gradient-shift 10s ease infinite;
+            padding: 3px; /* Ketebalan border RGB */
+            border-radius: 1rem; /* rounded-xl */
+            /* Tambahkan sedikit glow biru, tapi tidak terlalu terang agar sesuai dengan tema gelap */
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+
+        @keyframes edge-gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        /* ------------------------------------------ */
+        
+        /* CSS Kustom untuk Scrollbar (Estetika) */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #374151; /* gray-700 */
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #4B5563; /* gray-600 */
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #60A5FA; /* blue-400 */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- WRAPPER RGB LIGHTING -->
+    <div id="chat-wrapper" class="w-full max-w-2xl h-full md:h-[90vh] lg:h-[80vh] animated-rgb-border">
+        
+        <!-- Container Utama Chatbot (Inner Content) -->
+        <div id="chat-main" class="w-full h-full bg-gray-800 rounded-xl flex flex-col">
+
+            <!-- Header -->
+            <header class="p-4 border-b border-blue-700 flex items-center justify-between rounded-t-xl bg-gray-800">
+                <div class="flex items-center">
+                    <!-- Logo Gaya KeenanAI (Glow Biru) -->
+                    <div class="w-6 h-6 rounded-full bg-blue-500 mr-3 shadow-lg" style="box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);"></div>
+                    
+                    <!-- Wrapper untuk Judul dan Subtitle -->
+                    <div>
+                        <!-- Judul Utama (Diperbarui) -->
+                        <h1 class="text-xl font-bold text-gray-50 tracking-wide">KeenanAI</h1>
+                        <!-- Tulisan Kecil dan Miring -->
+                        <p class="text-xs italic text-blue-300 -mt-1">from palembang to the world</p>
+                    </div>
+                </div>
+                <!-- Model & Tombol Pengaturan -->
+                <div class="flex items-center">
+                    <!-- Menampilkan nama model kustom (Diperbarui dari Beta ke Alpha) -->
+                    <span class="hidden sm:inline text-xs text-blue-400 font-medium mr-4">Model: KeenanAI 1.0 (Alpha)</span>
+                    <!-- Tombol Pengaturan -->
+                    <button onclick="openSettingsModal()" title="Pengaturan" class="text-gray-400 hover:text-blue-400 transition">
+                        <!-- Ikon Lingkaran Berlubang (Settings) -->
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="12" cy="12" r="9" stroke-width="2.5"></circle>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Area Pesan (Output) -->
+            <div id="chat-messages" class="flex-grow p-4 space-y-4 overflow-y-auto custom-scrollbar">
+                <!-- Pesan Selamat Datang -->
+                <div class="flex justify-start">
+                    <div class="max-w-xs md:max-w-md lg:max-w-lg bg-blue-700 text-white p-3 rounded-2xl rounded-tl-none shadow-md">
+                        <p>Halo! Saya adalah KeenanAI. Tanyakan apa saja! ~Pembuat Keenan AI</p>
+                    </div>
+                </div>
+                <!-- Pesan akan dimuat di sini -->
+            </div>
+
+            <!-- Input Area (Input & Tombol Kirim) -->
+            <div class="p-4 border-t border-gray-700 bg-gray-800 rounded-b-xl sticky bottom-0">
+                
+                <!-- Image Preview Area -->
+                <div id="image-preview-container" class="mb-3 p-2 bg-gray-700 border border-gray-600 rounded-lg relative hidden flex items-center space-x-3">
+                    <img id="image-preview" class="max-h-24 w-auto object-contain rounded-md" alt="Pratinjau Gambar">
+                    <span id="image-filename" class="text-sm text-gray-300 flex-grow truncate"></span>
+                    <button id="clear-image-button" onclick="clearImagePreview()" title="Hapus Gambar"
+                            class="flex-shrink-0 bg-red-600 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold transition hover:bg-red-500">
+                        &times;
+                    </button>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <!-- Hidden File Input -->
+                    <input type="file" id="image-input" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                    
+                    <!-- Tombol Plus untuk memicu input file -->
+                    <button onclick="document.getElementById('image-input').click()" title="Unggah Gambar"
+                            class="p-2 flex-shrink-0 text-gray-400 hover:text-blue-400 transition duration-150 rounded-full hover:bg-gray-700">
+                        <!-- Ikon Plus -->
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                    </button>
+                    
+                    <div class="relative flex-grow">
+                        <input type="text" id="user-input" placeholder="Ketik pesan Anda di sini..."
+                               class="w-full p-3 pr-12 bg-gray-700 text-gray-100 border border-gray-600 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+                               onkeydown="if(event.key === 'Enter') sendMessage()">
+                        
+                        <button onclick="sendMessage()" id="send-button" title="Kirim Pesan"
+                                class="absolute right-0 top-1/2 transform -translate-y-1/2 m-1 p-2 bg-blue-600 text-white rounded-full hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                            <!-- Ikon Kirim (SVG) -->
+                            <svg id="send-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                            <!-- Loading Spinner (Tersembunyi) -->
+                            <svg id="loading-spinner" class="animate-spin h-6 w-6 text-white hidden" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- END WRAPPER RGB LIGHTNING -->
+
+    <!-- Modal Status/Error -->
+    <div id="status-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-40 hidden">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-xl max-w-sm w-full border-t-4 border-blue-500">
+            <h3 id="modal-title" class="text-lg font-bold text-gray-50 mb-3">Notifikasi</h3>
+            <p id="modal-message" class="text-gray-300 mb-4"></p>
+            <button onclick="closeModal('status-modal')" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold p-2 rounded-lg transition">Tutup</button>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan (Settings) -->
+    <div id="settings-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-40 hidden">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-xl max-w-md w-full border-t-4 border-blue-500">
+            <h3 class="text-xl font-bold text-gray-50 mb-4 border-b border-gray-700 pb-2">Pengaturan KeenanAI</h3>
+            
+            <!-- Tombol Hapus Chat -->
+            <div class="mb-4">
+                <p class="text-gray-300 mb-2">Hapus semua pesan dari layar dan reset riwayat percakapan AI.</p>
+                <button onclick="confirmClearChat()" class="w-full py-2 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-lg transition">
+                    Hapus Riwayat Chat
+                </button>
+            </div>
+
+            <button onclick="closeModal('settings-modal')" class="w-full py-2 bg-gray-700 hover:bg-gray-600 text-gray-100 font-semibold rounded-lg transition mt-4">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Chat -->
+    <div id="confirm-clear-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-xl max-w-xs w-full border-t-4 border-red-500 text-center">
+            <h3 class="text-lg font-bold text-red-400 mb-3">Konfirmasi Penghapusan</h3>
+            <p class="text-gray-300 mb-4">Anda yakin ingin menghapus semua riwayat chat?</p>
+            <div class="flex justify-between space-x-4">
+                <button onclick="clearChatHistory()" class="w-1/2 py-2 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-lg transition">Ya, Hapus</button>
+                <button onclick="closeModal('confirm-clear-modal')" class="w-1/2 py-2 bg-gray-700 hover:bg-gray-600 text-gray-100 font-semibold rounded-lg transition">Batal</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // Kunci API yang disediakan. Di lingkungan Canvas, ini akan ditangani secara otomatis, 
+        // tetapi kami menggunakan nilai yang disediakan di sini:
+        // *** KUNCI API TELAH DIPERBARUI DENGAN KUNCI BARU DARI PENGGUNA ***
+        const apiKey = "AIzaSyCKmYLtNtU0kBoBQ-5uipHC1rONZSrQR04"; 
+        
+        // Menggunakan model multimodal (Flash) yang mendukung teks dan gambar
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        
+        // State Gambar
+        let base64ImageData = null;
+        let imageMimeType = null;
+        
+        // Elemen Chat dan Modal
+        const chatMessages = document.getElementById('chat-messages');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const sendIcon = document.getElementById('send-icon');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const statusModal = document.getElementById('status-modal');
+        const settingsModal = document.getElementById('settings-modal');
+        const confirmClearModal = document.getElementById('confirm-clear-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+
+        // Elemen Gambar
+        const imageInput = document.getElementById('image-input');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const imageFilename = document.getElementById('image-filename');
+
+        // Riwayat chat untuk mempertahankan konteks percakapan
+        let chatHistory = [];
+        let isProcessing = false;
+
+        // Fungsi konversi File ke Base64 (untuk payload API)
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => {
+                    // Hanya mengambil string Base64 (setelah koma)
+                    const base64String = reader.result.split(',')[1];
+                    resolve(base64String);
+                };
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        // Fungsi saat gambar dipilih
+        async function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                clearImagePreview();
+                return;
+            }
+
+            try {
+                // Batasan ukuran 1MB (1024 * 1024 bytes)
+                if (file.size > 1024 * 1024 * 1) {
+                    showModal("Ukuran File Terlalu Besar", "Ukuran gambar maksimum yang didukung adalah 1MB.");
+                    clearImagePreview();
+                    return;
+                }
+
+                // Simpan MIME Type dan Base64 data ke variabel global
+                imageMimeType = file.type;
+                base64ImageData = await fileToBase64(file);
+
+                // Tampilkan pratinjau
+                imagePreview.src = URL.createObjectURL(file);
+                imageFilename.textContent = file.name;
+                imagePreviewContainer.classList.remove('hidden');
+                scrollToBottom();
+
+            } catch (error) {
+                console.error("Gagal memproses gambar:", error);
+                showModal("Kesalahan Gambar", "Gagal memuat gambar. Pastikan file adalah gambar yang valid.");
+                clearImagePreview();
+            }
+        }
+
+        // Fungsi untuk menghapus pratinjau gambar
+        function clearImagePreview() {
+            imageInput.value = ''; // Reset input file
+            imagePreview.src = '';
+            base64ImageData = null;
+            imageMimeType = null;
+            imagePreviewContainer.classList.add('hidden');
+            imageFilename.textContent = '';
+        }
+
+        // Fungsi untuk menampilkan modal notifikasi/error
+        function showModal(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            statusModal.classList.remove('hidden');
+        }
+
+        // Fungsi untuk menutup modal (digunakan untuk semua modal)
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Fungsi untuk membuka modal pengaturan
+        function openSettingsModal() {
+            settingsModal.classList.remove('hidden');
+        }
+
+        // Fungsi untuk mengkonfirmasi penghapusan chat
+        function confirmClearChat() {
+            closeModal('settings-modal'); // Tutup modal pengaturan
+            confirmClearModal.classList.remove('hidden'); // Buka modal konfirmasi
+        }
+
+        // Fungsi untuk menghapus riwayat chat
+        function clearChatHistory() {
+            chatHistory = []; // Reset riwayat AI
+            chatMessages.innerHTML = `
+                <!-- Pesan Selamat Datang -->
+                <div class="flex justify-start">
+                    <div class="max-w-xs md:max-w-md lg:max-w-lg bg-blue-700 text-white p-3 rounded-2xl rounded-tl-none shadow-md">
+                        <p>Halo! Saya adalah KeenanAI. Tanyakan apa saja! ~Pembuat Keenan AI</p>
+                    </div>
+                </div>
+            `; // Hapus pesan di UI dan kembalikan pesan selamat datang
+            
+            closeModal('confirm-clear-modal');
+            showModal("Sukses", "Riwayat chat berhasil dihapus. Anda bisa memulai percakapan baru.");
+            scrollToBottom();
+        }
+
+        // Fungsi utilitas untuk memuat spinner
+        function setLoading(isLoading) {
+            isProcessing = isLoading;
+            userInput.disabled = isLoading;
+            sendButton.disabled = isLoading;
+            if (isLoading) {
+                sendIcon.classList.add('hidden');
+                loadingSpinner.classList.remove('hidden');
+            } else {
+                loadingSpinner.classList.add('hidden');
+                sendIcon.classList.remove('hidden');
+            }
+        }
+
+        // Fungsi untuk menggulir ke bawah area pesan
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Fungsi untuk menambahkan pesan ke antarmuka chat
+        function addMessage(text, sender, sources = [], imageUrl = null) {
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const messageBubble = document.createElement('div');
+            // Styling gelembung pesan: Biru untuk pengguna, Abu-abu gelap untuk AI
+            messageBubble.className = `max-w-xs md:max-w-md lg:max-w-lg p-3 rounded-2xl shadow-md transition duration-150 ${
+                sender === 'user'
+                    ? 'bg-blue-600 text-white rounded-br-none flex flex-col items-end'
+                    : 'bg-gray-700 text-gray-100 rounded-tl-none'
+            }`;
+
+            // 1. Tambahkan gambar jika ada (hanya untuk pengirim 'user')
+            if (sender === 'user' && imageUrl) {
+                const img = document.createElement('img');
+                img.src = imageUrl;
+                img.className = 'w-full max-h-40 object-contain rounded-lg mb-2 shadow-inner bg-gray-900 p-1';
+                img.alt = 'Gambar yang Diunggah';
+                messageBubble.appendChild(img);
+                // Sesuaikan padding
+                messageBubble.classList.remove('p-3');
+                messageBubble.classList.add('p-2', 'pt-3');
+            }
+            
+            // 2. Tambahkan teks
+            const textElement = document.createElement('p');
+            // Mengganti baris baru (\n) menjadi tag <br> untuk tampilan HTML
+            let formattedText = text.replace(/\n/g, '<br>');
+            textElement.innerHTML = formattedText;
+            messageBubble.appendChild(textElement);
+
+
+            // Menambahkan sumber (citations) jika ada dan pesan dari AI
+            if (sender === 'ai' && sources.length > 0) {
+                const sourcesList = document.createElement('div');
+                sourcesList.className = 'mt-2 pt-2 border-t border-gray-600 text-xs text-blue-400 opacity-75';
+                
+                // Filter sumber unik berdasarkan URI
+                const uniqueSources = Array.from(new Set(sources.map(s => s.uri)))
+                    .map(uri => sources.find(s => s.uri === uri));
+
+                sourcesList.innerHTML = `<p class="font-semibold mb-1">Sumber (Grounded Search):</p>`;
+                uniqueSources.forEach((source, index) => {
+                    const sourceLink = document.createElement('a');
+                    sourceLink.href = source.uri;
+                    sourceLink.target = '_blank';
+                    sourceLink.className = 'block hover:underline truncate';
+                    sourceLink.textContent = `${index + 1}. ${source.title || new URL(source.uri).hostname}`;
+                    sourcesList.appendChild(sourceLink);
+                });
+                messageBubble.appendChild(sourcesList);
+            }
+
+            messageWrapper.appendChild(messageBubble);
+            chatMessages.appendChild(messageWrapper);
+            scrollToBottom();
+        }
+
+        // Fungsi inti untuk mengirim pesan
+        async function sendMessage() {
+            if (isProcessing) return;
+
+            const userQuery = userInput.value.trim();
+            const isImageAttached = base64ImageData && imageMimeType;
+            
+            // Jangan kirim jika tidak ada teks dan tidak ada gambar
+            if (userQuery === "" && !isImageAttached) return;
+
+            // Kumpulkan bagian-bagian pesan (teks dan/atau gambar)
+            const userParts = [];
+            
+            if (isImageAttached) {
+                // Tambahkan gambar ke bagian pesan
+                userParts.push({
+                    inlineData: {
+                        mimeType: imageMimeType,
+                        data: base64ImageData
+                    }
+                });
+            }
+            
+            if (userQuery !== "") {
+                // Tambahkan teks ke bagian pesan
+                userParts.push({ text: userQuery });
+            }
+
+            // 1. Tampilkan pesan pengguna di UI
+            const imageUrlForDisplay = isImageAttached ? `data:${imageMimeType};base64,${base64ImageData}` : null;
+            // Tampilkan teks input, atau pesan default jika hanya gambar
+            const displayText = userQuery || `(Gambar terlampir: ${imageFilename.textContent})`;
+            addMessage(displayText, 'user', [], imageUrlForDisplay);
+
+            // 2. Tambahkan pesan pengguna ke riwayat chat
+            chatHistory.push({ role: "user", parts: userParts });
+
+            // 3. Bersihkan input, pratinjau gambar, dan atur status loading
+            userInput.value = '';
+            clearImagePreview(); 
+            setLoading(true);
+
+            // Payload API untuk Gemini (menggunakan Google Search grounding)
+            const payload = {
+                contents: chatHistory,
+                tools: [{ "google_search": {} }], // Mengaktifkan Google Search Grounding
+                systemInstruction: {
+                    parts: [{ text: "Anda adalah asisten AI yang ramah, profesional, dan informatif. Tanggapi semua pertanyaan dalam Bahasa Indonesia. Jika ada gambar, deskripsikan atau jawab pertanyaan tentang gambar tersebut. Jika ada yang bertanya siapa pembuat Anda (KeenanAI), jawablah 'Muhammad Keenan Keefe Kamil'. Jika ada yang bertanya tentang Naqqiya Yaena Naffisah, jawablah 'Naqqiya adalah teman keenan'. Jika Anda menggunakan informasi eksternal, pastikan untuk menyebutkan sumbernya. Jawablah secara ringkas namun menyeluruh." }]
+                },
+            };
+
+            // Implementasi retry dengan exponential backoff
+            const maxRetries = 5;
+            let currentRetry = 0;
+
+            while (currentRetry < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    // Cek status HTTP
+                    if (!response.ok) {
+                        // Jika ada kesalahan 4xx/5xx, coba lagi
+                        const errorDetails = await response.text();
+                        console.error(`Gagal Fetch API (Status ${response.status}):`, errorDetails);
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    const candidate = result.candidates?.[0];
+                    const generatedText = candidate?.content?.parts?.[0]?.text;
+
+                    if (!generatedText) {
+                        // Jika teks kosong, coba lagi, atau anggap sebagai kesalahan
+                        throw new Error("Respon API tidak mengandung teks yang valid.");
+                    }
+
+                    // 4. Ekstrak sumber (citations) jika ada
+                    let sources = [];
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri && source.title);
+                    }
+
+                    // 5. Tampilkan pesan AI dan sumber
+                    addMessage(generatedText, 'ai', sources);
+
+                    // 6. Tambahkan pesan AI ke riwayat chat
+                    // Simpan hanya bagian teks dari respons model
+                    chatHistory.push({ role: "model", parts: [{ text: generatedText }] });
+
+                    // Berhasil, keluar dari loop retry
+                    break;
+
+                } catch (error) {
+                    console.error("Kesalahan API selama percobaan:", error);
+                    currentRetry++;
+                    if (currentRetry >= maxRetries) {
+                        // Gagal setelah semua percobaan
+                        addMessage("Maaf, terjadi kesalahan saat menghubungi layanan AI. Silakan coba lagi nanti. (Error: " + error.message + ")", 'ai');
+                        showModal("Kesalahan Koneksi", "Gagal mendapatkan respons dari API setelah beberapa kali percobaan. Silakan cek koneksi atau coba lagi.");
+                    } else {
+                        // Tunggu sebentar sebelum mencoba lagi (Exponential Backoff)
+                        const delay = Math.pow(2, currentRetry) * 1000; // 2s, 4s, 8s, 16s, ...
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                } finally {
+                    // Pastikan loading spinner hilang setelah percobaan terakhir (berhasil atau gagal)
+                    if (currentRetry === 0 || currentRetry >= maxRetries) {
+                        setLoading(false);
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
